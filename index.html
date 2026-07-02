@@ -221,7 +221,10 @@
   </div>
 
   <div id="panelBuat" class="panel on">
-    <div class="card"><h2>Ringkasan Anggaran (3 Acara)</h2><div id="sumBody"></div></div>
+    <div class="card"><h2>Ringkasan Anggaran (3 Acara)</h2><div id="sumBody"></div>
+      <button class="addbtn" style="border-style:solid;background:var(--gold);color:#fff;margin-top:10px" onclick="cetakLaporan()">📄 Buat Laporan (PDF)</button>
+      <p class="hint" style="margin-top:6px">Laporan selalu mengambil data anggaran &amp; riwayat pembayaran terbaru saat tombol ditekan.</p>
+    </div>
     <div class="card adminonly">
       <h2>Info Dokumen Pengajuan</h2>
       <div class="two">
@@ -729,6 +732,49 @@ function cetakRiwayat(){
     '<td><div class="l">Sisa Keseluruhan</div><div class="n s">'+rp(sisaAll)+'</div></td>'+
     '<td><div class="l">Progress</div><div class="n">'+Math.round(total/KONTRAK_TOTAL*100)+'%</div></td></tr></table></div>'+
     '<div class="foot">Megrashy Wedding Planner · Riwayat pembayaran Gilang & Isnatul</div></div>';
+  document.getElementById('printArea').innerHTML=doc;window.print();
+}
+
+function cetakLaporan(){
+  buildList(); /* selalu ambil ulang anggaran terbaru dari penyimpanan sebelum dicetak */
+  var totalAnggaran=0, dibayarAnggaran=0, groupHtml='';
+  LIST.forEach(function(g){
+    var et=0,paid=0,rows='';
+    g.items.forEach(function(it){
+      var paidv=Number(it.dibayar)||0, sisa=sisaOf(it);
+      et+=Number(it.tot)||0; paid+=paidv;
+      rows+='<tr><td>'+esc(it.v)+'</td><td>'+esc(it.kat)+'</td><td class="r">'+rp(it.tot)+'</td><td class="r">'+rp(paidv)+'</td><td class="r">'+rp(sisa)+'</td></tr>';
+    });
+    if(!rows)return;
+    totalAnggaran+=et;dibayarAnggaran+=paid;
+    groupHtml+='<div class="pos" style="margin-top:12px"><div class="ph">'+esc(g.nama)+'</div><table class="main"><tr><th>Vendor</th><th>Kategori</th><th class="r">Total</th><th class="r">Dibayar</th><th class="r">Sisa</th></tr>'+rows+
+      '<tr class="tot"><td colspan="2">Subtotal</td><td class="r">'+rp(et)+'</td><td class="r">'+rp(paid)+'</td><td class="r">'+rp(et-paid)+'</td></tr></table></div>';
+  });
+  var sisaAnggaran=totalAnggaran-dibayarAnggaran;
+  var progress=totalAnggaran?Math.round(dibayarAnggaran/totalAnggaran*100):0;
+
+  var riw=loadRiwayat(); /* selalu ambil ulang riwayat pembayaran terbaru */
+  var totalRiw=riwayatTotal(), riwRows='';
+  riw.forEach(function(r,i){
+    riwRows+='<tr><td class="c">'+(i+1)+'</td><td class="c">'+esc(r.tgl)+'</td><td><span class="vd">'+esc(r.v)+'</span><div class="ac">'+esc(r.acara)+'</div></td><td>'+esc(r.ket)+'</td><td class="r vd">'+rp(r.amt)+'</td></tr>';
+  });
+  if(!riwRows)riwRows='<tr><td colspan="5" class="c">Belum ada catatan pembayaran.</td></tr>';
+
+  var doc='<div class="doc">'+docHead('Laporan Lengkap Event')+
+    '<table class="meta"><tr><td class="k">Acara</td><td class="v">Pernikahan Gilang & Isnatul</td><td class="k">Dicetak Tanggal</td><td class="v">'+idDate(todayISO())+'</td></tr></table>'+
+    '<div class="intro">Laporan ini merekap seluruh data anggaran, status pembayaran per vendor, dan riwayat transaksi untuk pernikahan Gilang &amp; Isnatul (3 acara). Data diambil langsung dari data terkini setiap kali laporan dibuat.</div>'+
+    '<div class="pos"><div class="ph">Ringkasan Keseluruhan</div><table class="pos4"><tr>'+
+    '<td><div class="l">Total Anggaran</div><div class="n">'+rp(totalAnggaran)+'</div></td>'+
+    '<td><div class="l">Sudah Dibayar</div><div class="n g">'+rp(dibayarAnggaran)+'</div></td>'+
+    '<td><div class="l">Sisa</div><div class="n s">'+rp(sisaAnggaran)+'</div></td>'+
+    '<td><div class="l">Progress</div><div class="n">'+progress+'%</div></td></tr></table></div>'+
+    '<div class="fgh" style="margin-top:16px">RINCIAN ANGGARAN PER VENDOR</div>'+
+    groupHtml+
+    '<div class="fgh" style="margin-top:16px">RIWAYAT PEMBAYARAN ('+riw.length+' transaksi)</div>'+
+    '<table class="main"><tr><th class="c" style="width:5%">No</th><th style="width:13%">Tanggal</th><th style="width:27%">Vendor / Acara</th><th style="width:35%">Keterangan</th><th class="r" style="width:20%">Jumlah</th></tr>'+riwRows+
+    '<tr class="tot"><td colspan="4">TOTAL SUDAH DIBAYAR</td><td class="r">'+rp(totalRiw)+'</td></tr></table>'+
+    '<table class="sign"><tr><td><div class="role">Disusun oleh,</div><div class="ln"></div><div class="nm2">Megrashy — Wedding Planner</div></td><td><div class="role">Mengetahui,</div><div class="ln"></div><div class="nm2">Orang tua mempelai</div></td></tr></table>'+
+    '<div class="foot">Megrashy Wedding Planner · Laporan lengkap event Gilang &amp; Isnatul · Dibuat otomatis dari data aplikasi terkini pada '+idDate(todayISO())+'</div></div>';
   document.getElementById('printArea').innerHTML=doc;window.print();
 }
 
